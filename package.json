@@ -1,0 +1,65 @@
+{
+  "name": "@terradium/n8n-nodes-terradium",
+  "version": "0.1.1",
+  "description": "n8n community node for Terradium: AI visibility tracking, AI-written articles and publishing, pay as you go.",
+  "license": "MIT",
+  "homepage": "https://terradium.io/docs",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "terradium",
+    "seo",
+    "geo",
+    "ai-visibility"
+  ],
+  "author": {
+    "name": "Kugie",
+    "email": "support@terradium.io"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kugie-app/n8n-nodes-terradium.git"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "lint": "eslint . && node scripts/check-package.mjs",
+    "lint:fix": "eslint . --fix",
+    "lint:n8n": "n8n-node lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/TerradiumApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Terradium/Terradium.node.js",
+      "dist/nodes/TerradiumTrigger/TerradiumTrigger.node.js",
+      "dist/nodes/TerradiumPollTrigger/TerradiumPollTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "@typescript-eslint/parser": "^8.35.0",
+    "eslint": "^9.29.0",
+    "eslint-plugin-n8n-nodes-base": "^2.0.0",
+    "n8n-workflow": "2.11.1",
+    "typescript": "^5.9.3",
+    "vitest": "^2.1.8"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "bugs": {
+    "url": "https://github.com/kugie-app/n8n-nodes-terradium/issues"
+  }
+}

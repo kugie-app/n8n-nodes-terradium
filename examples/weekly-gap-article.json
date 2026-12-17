@@ -1,0 +1,69 @@
+{
+	"name": "Terradium: weekly gap article (price check first)",
+	"nodes": [
+		{
+			"parameters": {
+				"rule": { "interval": [{ "field": "weeks", "triggerAtDay": [1], "triggerAtHour": 9 }] }
+			},
+			"name": "Every Monday",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "visibility",
+				"operation": "listPrompts",
+				"additionalFields": { "limit": 1, "promptStatus": "active" }
+			},
+			"name": "A tracked question",
+			"type": "@terradium/n8n-nodes-terradium.terradium",
+			"typeVersion": 1,
+			"position": [220, 0],
+			"credentials": { "terradiumApi": { "id": "", "name": "Terradium API" } }
+		},
+		{
+			"parameters": {
+				"resource": "content",
+				"operation": "generateForGap",
+				"gapPromptId": "={{ $json.id }}",
+				"dryRun": true
+			},
+			"name": "Price check",
+			"type": "@terradium/n8n-nodes-terradium.terradium",
+			"typeVersion": 1,
+			"position": [440, 0],
+			"credentials": { "terradiumApi": { "id": "", "name": "Terradium API" } }
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"boolean": [{ "value1": "={{ $json.dry_run_allowed }}", "value2": true }]
+				}
+			},
+			"name": "Balance covers it?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 1,
+			"position": [660, 0]
+		},
+		{
+			"parameters": {
+				"resource": "content",
+				"operation": "generateForGap",
+				"gapPromptId": "={{ $('A tracked question').item.json.id }}",
+				"dryRun": false
+			},
+			"name": "Write the article",
+			"type": "@terradium/n8n-nodes-terradium.terradium",
+			"typeVersion": 1,
+			"position": [880, -80],
+			"credentials": { "terradiumApi": { "id": "", "name": "Terradium API" } }
+		}
+	],
+	"connections": {
+		"Every Monday": { "main": [[{ "node": "A tracked question", "type": "main", "index": 0 }]] },
+		"A tracked question": { "main": [[{ "node": "Price check", "type": "main", "index": 0 }]] },
+		"Price check": { "main": [[{ "node": "Balance covers it?", "type": "main", "index": 0 }]] },
+		"Balance covers it?": { "main": [[{ "node": "Write the article", "type": "main", "index": 0 }], []] }
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"node": "@terradium/n8n-nodes-terradium.terradium",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Marketing & Content", "Development"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://terradium.io/setup/rest.md"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://terradium.io/docs/mcp"
+			}
+		]
+	}
+}

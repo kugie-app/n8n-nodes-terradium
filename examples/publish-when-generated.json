@@ -1,0 +1,61 @@
+{
+	"name": "Terradium: publish each article when it is generated",
+	"nodes": [
+		{
+			"parameters": {
+				"setupMode": "manual",
+				"events": ["content.generated"],
+				"options": { "includeTestEvents": false }
+			},
+			"name": "Article generated",
+			"type": "@terradium/n8n-nodes-terradium.terradiumTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"webhookId": "terradium-article-generated"
+		},
+		{
+			"parameters": {
+				"resource": "content",
+				"operation": "listSessions",
+				"projectId": "={{ $json.data.projectId }}",
+				"additionalFields": { "limit": 20 }
+			},
+			"name": "Recent generations",
+			"type": "@terradium/n8n-nodes-terradium.terradium",
+			"typeVersion": 1,
+			"position": [240, 0],
+			"credentials": { "terradiumApi": { "id": "", "name": "Terradium API" } }
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"string": [
+						{ "value1": "={{ $json.id }}", "value2": "={{ $('Article generated').item.json.data.sessionId }}" }
+					]
+				}
+			},
+			"name": "This generation",
+			"type": "n8n-nodes-base.filter",
+			"typeVersion": 1,
+			"position": [480, 0]
+		},
+		{
+			"parameters": {
+				"resource": "content",
+				"operation": "publishNow",
+				"projectId": "={{ $('Article generated').item.json.data.projectId }}",
+				"contentId": "={{ $json.contentId }}"
+			},
+			"name": "Publish now",
+			"type": "@terradium/n8n-nodes-terradium.terradium",
+			"typeVersion": 1,
+			"position": [720, 0],
+			"credentials": { "terradiumApi": { "id": "", "name": "Terradium API" } }
+		}
+	],
+	"connections": {
+		"Article generated": { "main": [[{ "node": "Recent generations", "type": "main", "index": 0 }]] },
+		"Recent generations": { "main": [[{ "node": "This generation", "type": "main", "index": 0 }]] },
+		"This generation": { "main": [[{ "node": "Publish now", "type": "main", "index": 0 }]] }
+	}
+}
