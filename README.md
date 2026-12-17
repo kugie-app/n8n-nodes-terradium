@@ -9,7 +9,7 @@ The package has three nodes and one credential:
 | Name | What it does |
 | --- | --- |
 | **Terradium** | Calls Terradium tools: projects, visibility, content, plans, wallet, or any tool by name |
-| **Terradium Trigger** | Starts a workflow from a signed Terradium webhook (article generated, published, failed, visibility run completed, plan activated, wallet events) |
+| **Terradium Trigger** | Starts a workflow from a signed Terradium webhook (article generated, published, failed, visibility run completed, plan activated, wallet events). Set up manually; automatic subscribe is not available yet |
 | **Terradium Poll Trigger** | Starts a workflow by polling, for when webhooks are not an option |
 | **Terradium API** credential | Your `td_mcp_` agent key |
 
@@ -155,13 +155,15 @@ is `{ webhook_id, type, timestamp, data }`; for article events `data` carries `s
 5. Activate the workflow. **Send test** in Terradium delivers a `webhook.test` event, which starts
    the workflow unless **Options, Include Test Events** is off.
 
-### Automatic setup
+### Automatic setup (not available yet)
 
-With **Setup** set to **Automatic**, the node creates the Terradium endpoint with your API key when
-the workflow is activated, stores its id and signing secret in the workflow's static data, and
-deletes it when the workflow is deactivated. It uses `GET`, `POST` and `DELETE
-/api/v1/agent/webhooks`. That agent key route is not live on every Terradium API yet; if activation
-says Terradium cannot create webhooks with an agent key, use manual setup.
+Automatic subscribe is not available yet. Use manual setup; the **Automatic** option stays in the
+node, marked as not available, so workflows will not need changing when it is.
+
+When it is available, **Automatic** will create the Terradium endpoint with your API key when the
+workflow is activated, store its id and signing secret in the workflow's static data, and delete it
+when the workflow is deactivated, using `GET`, `POST` and `DELETE /api/v1/agent/webhooks`. No new
+node version will be needed.
 
 ### Polling instead of webhooks
 
@@ -194,19 +196,23 @@ Other ideas:
 
 ## Development
 
+Use Node.js 24 (`.nvmrc`): `@n8n/node-cli` pulls in `isolated-vm`, which needs it. Install
+scripts are not needed, so skip them:
+
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run build       # tsc, then copy icons and codex files to dist
-npm run lint        # eslint with n8n rules, plus package checks
+npm run lint        # n8n-node lint (n8n's own strict rules), plus package checks
 npm test            # vitest, mocked HTTP
 npm run typecheck
 ```
 
-`lint` runs `eslint-plugin-n8n-nodes-base` and `scripts/check-package.mjs`, which enforces zero
-runtime dependencies, n8n-workflow as the only peer, no environment or filesystem access and no
-imports beyond `n8n-workflow`, `crypto` and relative files. The official `n8n-node lint` and
-`@n8n/scan-community-package .` also pass against this package; they are not dev dependencies here
-because `@n8n/node-cli` pulls in several hundred packages and a native build.
+`lint` runs `n8n-node lint` from `@n8n/node-cli` with n8n's default, strict ESLint config (the one
+n8n checks for verification and n8n Cloud; `eslint.config.mjs` must stay unmodified), then
+`scripts/check-package.mjs`, which enforces zero runtime dependencies, n8n-workflow as the only
+peer, no environment or filesystem access and no imports beyond `n8n-workflow`, `crypto` and
+relative files. `npx @n8n/scan-community-package @terradium/n8n-nodes-terradium` checks a published
+version the same way n8n does.
 
 ## Releasing
 

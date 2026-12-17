@@ -1,6 +1,6 @@
 {
   "name": "@terradium/n8n-nodes-terradium",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "n8n community node for Terradium: AI visibility tracking, AI-written articles and publishing, pay as you go.",
   "license": "MIT",
   "homepage": "https://terradium.io/docs",
@@ -22,8 +22,8 @@
   },
   "scripts": {
     "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
-    "lint": "eslint . && node scripts/check-package.mjs",
-    "lint:fix": "eslint . --fix",
+    "lint": "n8n-node lint && node scripts/check-package.mjs",
+    "lint:fix": "n8n-node lint --fix",
     "lint:n8n": "n8n-node lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -48,10 +48,9 @@
     ]
   },
   "devDependencies": {
+    "@n8n/node-cli": "^1.6.4",
     "@types/node": "^22.20.0",
-    "@typescript-eslint/parser": "^8.35.0",
     "eslint": "^9.29.0",
-    "eslint-plugin-n8n-nodes-base": "^2.0.0",
     "n8n-workflow": "2.11.1",
     "typescript": "^5.9.3",
     "vitest": "^2.1.8"

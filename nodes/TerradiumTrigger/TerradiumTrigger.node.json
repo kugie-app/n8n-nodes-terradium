@@ -6,12 +6,12 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://terradium.io/setup/rest.md"
+				"url": "https://github.com/kugie-app/n8n-nodes-terradium#credentials"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://terradium.io/docs/mcp"
+				"url": "https://github.com/kugie-app/n8n-nodes-terradium#trigger-setup"
 			}
 		]
 	}
