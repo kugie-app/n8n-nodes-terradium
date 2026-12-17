@@ -34,6 +34,16 @@ export class TerradiumApi implements ICredentialType {
 			default: 'https://api.terradium.io',
 			description: 'Change only for a self-hosted or staging Terradium API',
 		},
+		{
+			displayName: 'Webhook Signing Secret',
+			name: 'webhookSigningSecret',
+			type: 'string',
+			typeOptions: { password: true },
+			default: '',
+			placeholder: 'whsec_...',
+			description:
+				'Optional. Only for the Terradium Trigger with manual setup: the signing secret Terradium shows once when you add a webhook endpoint under Agents, Webhooks. Each endpoint has its own secret, so use one credential per trigger.',
+		},
 	];
 
 	authenticate: IAuthenticateGeneric = {
