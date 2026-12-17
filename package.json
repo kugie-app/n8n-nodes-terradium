@@ -1,6 +1,6 @@
 {
   "name": "@terradium/n8n-nodes-terradium",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "n8n community node for Terradium: AI visibility tracking, AI-written articles and publishing, pay as you go.",
   "license": "MIT",
   "homepage": "https://terradium.io/docs",

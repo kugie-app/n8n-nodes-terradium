@@ -36,6 +36,8 @@ Restart n8n afterwards. See the n8n guide to
    A key can reach every project on the account, or be locked to one project.
 2. In n8n, create a **Terradium API** credential and paste the key into **API Key**.
 3. Leave **Base URL** at `https://api.terradium.io` unless you use a staging or self-hosted API.
+4. **Webhook Signing Secret** is optional. Fill it in only for a **Terradium Trigger** with manual
+   setup; see [Manual setup](#manual-setup-works-today).
 
 n8n tests the credential with `GET /api/v1/agent/tools`, which is free. A missing, invalid or
 revoked key fails with "Terradium rejected the API key". The key is sent only as an
@@ -147,13 +149,25 @@ is `{ webhook_id, type, timestamp, data }`; for article events `data` carries `s
 
 ### Manual setup (works today)
 
-1. Add the **Terradium Trigger**, set **Setup** to **Manual** and pick the events.
+1. Add the **Terradium Trigger**, leave **Setup** on **Manual (Signing Secret in the Credential)**
+   and pick the events.
 2. Copy the node's **Production URL**.
 3. In Terradium open **Agents, Webhooks**, add an endpoint with that URL and the same events. The
    URL must be public and use https.
-4. Terradium shows the signing secret (`whsec_...`) once. Paste it into **Signing Secret**.
+4. Terradium shows the signing secret (`whsec_...`) once. Paste it into the **Webhook Signing
+   Secret** field of the node's **Terradium API** credential.
 5. Activate the workflow. **Send test** in Terradium delivers a `webhook.test` event, which starts
    the workflow unless **Options, Include Test Events** is off.
+
+Each endpoint has its own signing secret, and each trigger has its own URL, so each Terradium
+Trigger needs its own endpoint. Give each trigger its own **Terradium API** credential (the same API
+key, a different Webhook Signing Secret). A trigger whose credential has no secret, or the wrong
+one, answers every delivery with HTTP 401 and does not start.
+
+**Triggers added before 0.1.3** are node version 1 and keep their own **Signing Secret** field.
+They work unchanged: when that field is set, it is used. If it is empty, the node falls back to the
+credential's Webhook Signing Secret. To move one to the credential, add a new Terradium Trigger
+(version 1.1), which has no node field, and copy the events and options across.
 
 ### Automatic setup (not available yet)
 

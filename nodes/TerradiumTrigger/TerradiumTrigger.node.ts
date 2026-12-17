@@ -60,6 +60,28 @@ function header(headers: IDataObject, name: string): string | undefined {
 	return typeof v === 'string' ? v : undefined;
 }
 
+/** setupMode value for manual setup with the signing secret in the credential (node version 1.1). */
+export const MANUAL_CREDENTIAL = 'manualCredential';
+
+/**
+ * The signing secret for manual setup. A version 1 node's own Signing Secret field wins when it is
+ * set, so workflows built before the secret moved keep working; otherwise the credential's
+ * Webhook Signing Secret is used.
+ */
+async function manualSecret(this: IWebhookFunctions, setupMode: string): Promise<string> {
+	if (setupMode === 'manual') {
+		const legacy = String(this.getNodeParameter('signingSecret', '') ?? '');
+		if (legacy) return legacy;
+	}
+	try {
+		const credentials = await this.getCredentials(CREDENTIAL_NAME);
+		return typeof credentials.webhookSigningSecret === 'string' ? credentials.webhookSigningSecret : '';
+	} catch {
+		// No credential selected: verification fails with missing_secret, as with an empty field.
+		return '';
+	}
+}
+
 function requester(fns: IHookFunctions): Requester {
 	return (options) => fns.helpers.httpRequestWithAuthentication.call(fns, CREDENTIAL_NAME, options);
 }
@@ -70,7 +92,10 @@ export class TerradiumTrigger implements INodeType {
 		name: 'terradiumTrigger',
 		icon: { light: 'file:../../icons/terradium.svg', dark: 'file:../../icons/terradium.dark.svg' },
 		group: ['trigger'],
-		version: 1,
+		// 1.1 reads the manual signing secret from the credential. Version 1 nodes keep their
+		// Signing Secret field, so workflows built before 0.1.3 run unchanged.
+		version: [1, 1.1],
+		defaultVersion: 1.1,
 		subtitle: '={{$parameter["events"].join(", ")}}',
 		description: 'Starts the workflow when Terradium finishes something, from a signed webhook',
 		defaults: { name: 'Terradium Trigger' },
@@ -80,7 +105,8 @@ export class TerradiumTrigger implements INodeType {
 			{
 				name: CREDENTIAL_NAME,
 				required: true,
-				displayOptions: { show: { setupMode: ['automatic'] } },
+				// Version 1 manual nodes had no credential; 1.1 needs it for the signing secret.
+				displayOptions: { show: { setupMode: ['automatic', MANUAL_CREDENTIAL] } },
 			},
 		],
 		webhooks: [
@@ -98,6 +124,7 @@ export class TerradiumTrigger implements INodeType {
 				type: 'options',
 				noDataExpression: true,
 				required: true,
+				displayOptions: { show: { '@version': [1] } },
 				options: [
 					{
 						name: 'Manual (Paste the Signing Secret)',
@@ -115,12 +142,43 @@ export class TerradiumTrigger implements INodeType {
 				default: 'manual',
 			},
 			{
+				displayName: 'Setup',
+				name: 'setupMode',
+				type: 'options',
+				noDataExpression: true,
+				required: true,
+				displayOptions: { show: { '@version': [{ _cnd: { gte: 1.1 } }] } },
+				options: [
+					{
+						name: 'Manual (Signing Secret in the Credential)',
+						value: MANUAL_CREDENTIAL,
+						description:
+							"Add this node's webhook URL in the Terradium dashboard under Agents, Webhooks, and put its signing secret in the Terradium API credential",
+					},
+					{
+						name: 'Automatic (Not Available Yet)',
+						value: 'automatic',
+						description:
+							'The node creates and deletes the Terradium webhook endpoint itself when the workflow is activated or deactivated',
+					},
+				],
+				default: MANUAL_CREDENTIAL,
+			},
+			{
 				displayName:
 					'In Terradium, open Agents, then Webhooks, add an endpoint with this node\'s Production URL (shown above) and the same events, then paste the signing secret it shows (whsec_...) below.',
 				name: 'manualNotice',
 				type: 'notice',
 				default: '',
 				displayOptions: { show: { setupMode: ['manual'] } },
+			},
+			{
+				displayName:
+					"In Terradium, open Agents, then Webhooks, add an endpoint with this node's Production URL (shown above) and the same events. Paste the signing secret it shows (whsec_...) into the Terradium API credential's Webhook Signing Secret field. Each endpoint has its own secret, so use one credential per Terradium Trigger.",
+				name: 'manualCredentialNotice',
+				type: 'notice',
+				default: '',
+				displayOptions: { show: { setupMode: [MANUAL_CREDENTIAL] } },
 			},
 			{
 				displayName:
@@ -138,7 +196,8 @@ export class TerradiumTrigger implements INodeType {
 				required: true,
 				default: '',
 				placeholder: 'whsec_...',
-				description: 'The signing secret Terradium shows once when you add the endpoint',
+				description:
+					'The signing secret Terradium shows once when you add the endpoint. Newer versions of this node read it from the credential instead.',
 				displayOptions: { show: { setupMode: ['manual'] } },
 			},
 			{
@@ -252,7 +311,7 @@ export class TerradiumTrigger implements INodeType {
 								'This Terradium API cannot create webhooks with an agent key yet',
 								{
 									description:
-										'Switch Setup to Manual: add this node\'s Production URL under Agents, Webhooks in the Terradium dashboard and paste the signing secret into the node.',
+										'Switch Setup to Manual: add this node\'s Production URL under Agents, Webhooks in the Terradium dashboard and paste the signing secret into the Terradium API credential.',
 								},
 							);
 						}
@@ -308,9 +367,9 @@ export class TerradiumTrigger implements INodeType {
 		const options = this.getNodeParameter('options', {}) as IDataObject;
 		const data = this.getWorkflowStaticData('node') as TriggerStaticData;
 		const secret =
-			setupMode === 'manual'
-				? String(this.getNodeParameter('signingSecret', '') ?? '')
-				: String(data.webhookSecret ?? '');
+			setupMode === 'automatic'
+				? String(data.webhookSecret ?? '')
+				: await manualSecret.call(this, setupMode);
 
 		const req = this.getRequestObject() as unknown as { rawBody?: Buffer | string };
 		const headers = this.getHeaderData() as IDataObject;

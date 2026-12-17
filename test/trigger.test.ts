@@ -11,10 +11,11 @@ import { describe, expect, it } from 'vitest';
 import { sign } from '../nodes/shared/signature';
 import { diffPosts, diffSessions, diffUsage } from '../nodes/shared/poll';
 import { TerradiumPollTrigger } from '../nodes/TerradiumPollTrigger/TerradiumPollTrigger.node';
-import { TerradiumTrigger } from '../nodes/TerradiumTrigger/TerradiumTrigger.node';
+import { MANUAL_CREDENTIAL, TerradiumTrigger } from '../nodes/TerradiumTrigger/TerradiumTrigger.node';
 import { API_KEY, BASE_URL, body, mockHttp, node } from './helpers';
 
 const SECRET = `whsec_${randomBytes(24).toString('base64')}`;
+const OTHER_SECRET = `whsec_${randomBytes(24).toString('base64')}`;
 const WEBHOOK_URL = 'https://n8n.example.com/webhook/abc/webhook';
 
 let workflowSeq = 0;
@@ -28,6 +29,8 @@ function webhookCall(opts: {
 	secret?: string;
 	signature?: string;
 	workflowId?: string;
+	/** The TerradiumApi credential; undefined means none is selected. */
+	credential?: IDataObject;
 }) {
 	const payload = opts.payload ?? {
 		type: 'content.generated',
@@ -55,6 +58,10 @@ function webhookCall(opts: {
 		getNodeParameter: (name: string, fallback?: unknown) =>
 			name in opts.params ? opts.params[name] : fallback,
 		getWorkflowStaticData: () => staticData,
+		getCredentials: async () => {
+			if (!opts.credential) throw new Error('Node does not have any credentials set');
+			return opts.credential;
+		},
 		getRequestObject: () => ({ rawBody: Buffer.from(raw) }),
 		getResponseObject: () => res,
 		getHeaderData: () => ({ 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': signature }),
@@ -132,6 +139,32 @@ describe('Terradium Trigger webhook', () => {
 			payload,
 		}).run();
 		expect(off.workflowData).toBeUndefined();
+	});
+
+	it('uses the credential secret with manual setup on node version 1.1', async () => {
+		const params = { setupMode: MANUAL_CREDENTIAL, events: ['content.generated'], options: {} };
+		const credential = { apiKey: API_KEY, webhookSigningSecret: SECRET };
+		expect((await webhookCall({ params, credential }).run()).workflowData).toBeDefined();
+
+		const wrong = webhookCall({ params, credential: { ...credential, webhookSigningSecret: OTHER_SECRET } });
+		await wrong.run();
+		expect(wrong.response.status).toBe(401);
+
+		const none = webhookCall({ params });
+		await none.run();
+		expect(none.response.status).toBe(401);
+		expect(none.response.json).toEqual({ error: 'invalid signature: missing_secret' });
+	});
+
+	it('keeps using a version 1 node field when it is set, even if the credential has a secret', async () => {
+		const credential = { apiKey: API_KEY, webhookSigningSecret: OTHER_SECRET };
+		expect((await webhookCall({ params: manual, credential }).run()).workflowData).toBeDefined();
+	});
+
+	it('falls back to the credential when a version 1 node field is empty', async () => {
+		const params = { ...manual, signingSecret: '' };
+		const credential = { apiKey: API_KEY, webhookSigningSecret: SECRET };
+		expect((await webhookCall({ params, credential }).run()).workflowData).toBeDefined();
 	});
 
 	it('verifies with the stored secret in automatic mode', async () => {

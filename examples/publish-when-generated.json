@@ -3,13 +3,13 @@
 	"nodes": [
 		{
 			"parameters": {
-				"setupMode": "manual",
+				"setupMode": "manualCredential",
 				"events": ["content.generated"],
 				"options": { "includeTestEvents": false }
 			},
 			"name": "Article generated",
 			"type": "@terradium/n8n-nodes-terradium.terradiumTrigger",
-			"typeVersion": 1,
+			"typeVersion": 1.1,
 			"position": [0, 0],
 			"webhookId": "terradium-article-generated"
 		},
