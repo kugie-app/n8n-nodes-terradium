@@ -1,3 +1,5 @@
+import type { INodeTypes } from 'n8n-workflow';
+import { Workflow } from 'n8n-workflow';
 import { describe, expect, it } from 'vitest';
 
 import { TerradiumApi } from '../credentials/TerradiumApi.credentials';
@@ -6,11 +8,22 @@ import { TerradiumApiError } from '../nodes/shared/errors';
 import { listTools } from '../nodes/shared/transport';
 import { API_KEY, BASE_URL, mockHttp } from './helpers';
 
-/** Evaluates an n8n "={{ ... }}" expression against $credentials, for tests only. */
-function evaluate(expression: string, credentials: Record<string, unknown>): string {
-	const inner = expression.replace(/^=/, '');
-	return inner.replace(/\{\{([\s\S]+?)\}\}/g, (_, code: string) =>
-		String(new Function('$credentials', `return (${code});`)(credentials)),
+const workflow = new Workflow({
+	nodes: [],
+	connections: {},
+	active: false,
+	nodeTypes: {} as INodeTypes,
+});
+
+/**
+ * Resolves an n8n "={{ ... }}" credential expression with n8n's own expression engine, the way n8n
+ * passes $credentials to a credential's authenticate and test request.
+ */
+function evaluate(expression: string, credentials: Record<string, string>): string {
+	return String(
+		workflow.expression.getParameterValue(expression, null, 0, 0, '', [], 'internal', {
+			$credentials: credentials,
+		}),
 	);
 }
 

@@ -106,7 +106,7 @@ export class TerradiumTrigger implements INodeType {
 							'Add this node\'s webhook URL in the Terradium dashboard under Agents, Webhooks',
 					},
 					{
-						name: 'Automatic (Subscribe With the API Key)',
+						name: 'Automatic (Not Available Yet)',
 						value: 'automatic',
 						description:
 							'The node creates and deletes the Terradium webhook endpoint itself when the workflow is activated or deactivated',
@@ -124,7 +124,7 @@ export class TerradiumTrigger implements INodeType {
 			},
 			{
 				displayName:
-					'Automatic setup needs a Terradium API that lets agent keys manage webhooks (/api/v1/agent/webhooks). If activation reports that it is not available, switch to Manual.',
+					'Automatic setup is not available yet. Use Manual for now.',
 				name: 'automaticNotice',
 				type: 'notice',
 				default: '',

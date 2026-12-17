@@ -13,7 +13,7 @@ export class TerradiumApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:../icons/terradium.svg', dark: 'file:../icons/terradium.dark.svg' };
 
-	documentationUrl = 'https://terradium.io/setup/rest.md';
+	documentationUrl = 'https://github.com/kugie-app/n8n-nodes-terradium#credentials';
 
 	properties: INodeProperties[] = [
 		{

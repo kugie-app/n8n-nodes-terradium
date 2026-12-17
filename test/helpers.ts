@@ -1,6 +1,9 @@
+import { randomBytes } from 'node:crypto';
+
 import type { IDataObject, IHttpRequestOptions, IN8nHttpFullResponse, INode } from 'n8n-workflow';
 
-export const API_KEY = 'td_mcp_test_secret_key_value_1234567890';
+// A fresh, fake agent key per test run; nothing real is embedded in the source.
+export const API_KEY = `td_mcp_${randomBytes(20).toString('hex')}`;
 export const BASE_URL = 'https://api.terradium.test';
 
 export const node: INode = {
